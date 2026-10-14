@@ -1,8 +1,10 @@
-# Marketplace — In-Island Transactions (`/Fortnite.com/Marketplace`)
+# Marketplace — In-Island Transactions (`/UnrealEngine.com/Marketplace`)
 
 Real-money (V-Bucks) commerce inside an island: define `entitlement`s, sell them via `offer`s, query/consume ownership. Everything a player buys is tracked by the platform commerce system (refunds, moderation, cross-session persistence included).
 
-> **Digest = source of truth.** Exact signatures live in your build's generated `Fortnite.digest.verse`; `grep` it. See `../uefn/toolchain.md`. Verified against build 42.00.
+**Module path:** `using { /UnrealEngine.com/Marketplace }`. `/Fortnite.com/Marketplace` now only holds `@deprecated` aliases of the same names (each pointing at the `/UnrealEngine.com/Marketplace` definition) — don't write new code against it.
+
+> **Digest = source of truth.** Exact signatures live in your build's generated `UnrealEngine.digest.verse`; `grep` it. See `../uefn/toolchain.md`. Verified against build 42.30.
 
 ## `entitlement` — the thing a player owns
 
@@ -57,5 +59,5 @@ GetEntitlementsChangedEvent(Player, my_vip_pass).Subscribe(OnVipChanged)
 
 ## Cross-module tie-ins
 
-- **`entitlement_quest_reward`** (`/UnrealEngine.com/Progression` `[experimental]`): a `quest_reward` that grants `var Entitlement:concrete_subtype(entitlement)` × `var Quantity:int` to each eligible participant via the platform service — auto-rewarded quests can pay out entitlements. See `engine.md` → Progression.
+- **`entitlement_quest_reward`** (`/UnrealEngine.com/Progression` `[experimental]`): a `quest_reward` that grants `var Entitlement:concrete_subtype(entitlement)` × `var Quantity:int` to each eligible participant via the platform service — auto-rewarded quests can pay out entitlements. See `progression.md`.
 - Rarity/description/icon presentation on sellable item entities: `scene-graph.md` (`rarity_component`, `description_component`, `icon_component`).

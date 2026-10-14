@@ -1,6 +1,6 @@
 # Player Input
 
-The full input stack, spanning three layers: asset types in `/Verse.org/Assets` (`input_action(t)`, `input_mapping`), the current API in `/Verse.org/Input` `[4000+]`, its engine-level predecessor `/UnrealEngine.com/ControlInput` `[3630+]`, and built-in action/mapping catalogs (`/Fortnite.com/Input/Character`, `/Verse.org/Input/UI` and `/Gameplay`). Widget-side input consumption (`ui_input_mode`) is in `ui.md`.
+The full input stack, spanning three layers: asset types in `/Verse.org/Assets` (`input_action(t)`, `input_mapping`), the current API in `/Verse.org/Input` `[4000+]`, its deprecated engine-level predecessor `/UnrealEngine.com/ControlInput` `[3630+]`, and built-in action/mapping catalogs (`/Fortnite.com/Input/Character`, `/Verse.org/Input/UI` and `/Gameplay`). Widget-side input consumption (`ui_input_mode`) is in `ui.md`.
 
 > **Digest = source of truth.** Exact signatures live in your build's generated digests; `grep` them. See `../uefn/toolchain.md`. Verified against build 42.00.
 
@@ -38,9 +38,9 @@ BeginDetectEvent -> DetectionOngoingEvent -> TriggerActivationEvent -> EndDetect
 
 All are `listenable(tuple(...))`. Ordering guarantees (from the digest): `BeginDetectEvent` and `TriggerActivationEvent` may fire on the **same frame**, but Begin always fires first; **Begin/End always fire as a pair** regardless of success or cancel. The `.Await()` on these events needs a primer `Subscribe` first — workaround in `../patterns.md` §8.
 
-## `/UnrealEngine.com/ControlInput` `[3630+]` — the engine-level twin
+## `/UnrealEngine.com/ControlInput` `[3630+]` — the deprecated engine-level twin
 
-Same `GetPlayerInput[Player]`/`player_input`/`input_events(t)` shape and the same state machine, but: **different event names**, and its `player_input` has only the three core methods — no `PreferredInputMethod`/`AvailableInputDevices`. The types are distinct — don't mix the modules; prefer `/Verse.org/Input`.
+**`@deprecated`** (42.30 digest: `input_events`, `GetPlayerInput` and `player_input` each say "use … from the '/Verse.org/Input' module instead") — read it only to port old code. Same `GetPlayerInput[Player]`/`player_input`/`input_events(t)` shape and the same state machine, but: **different event names**, and its `player_input` has only the three core methods — no `PreferredInputMethod`/`AvailableInputDevices`. The types are distinct — don't mix the modules; use `/Verse.org/Input`.
 
 | `/Verse.org/Input` | `/UnrealEngine.com/ControlInput` |
 |---|---|
@@ -54,7 +54,7 @@ Same `GetPlayerInput[Player]`/`player_input`/`input_events(t)` shape and the sam
 
 All actions are `input_action(logic)` unless noted; default bindings from the digest comments (KBM/gamepad).
 
-- **`/Fortnite.com/Input/Character`** `[3720+]`: `RangedWeaponMapping` — `Reload`, `WeaponPrimary`, `WeaponSecondary`; `TraversalMapping` — `Crouch`, `Sprint`, `Jump`. (Listen to the player's existing combat/movement input without defining assets.)
+- **`/Fortnite.com/Input/Character`** `[3720+]`: `RangedWeaponMapping` — `Reload`, `WeaponPrimary`, `WeaponSecondary`; `TraversalMapping` — `Crouch`, `Sprint`, `Jump`; `[4210+ experimental]` `Interact`, `InteractMapping`, `Move:input_action(vector3)` (`/Verse.org/SpatialMath` vector; the digest doesn't say which mapping carries `Move`). (Listen to the player's existing combat/movement input without defining assets.)
 - **`/Verse.org/Input/UI`** `[4000+]` — active in UI mode when bound to an interactive UI element:
   - `MenuNavigationMapping`: `NextTab` (E / RShoulder), `PreviousTab` (Q / LShoulder), `NextPage` (C / RTrigger), `PreviousPage` (Z / LTrigger), `Back` `[4030+]` (Esc / Back).
   - `InventoryMenuMapping`: `Use` (F / FaceTop), `Inspect` (I / FaceLeft), `Sort` (V / RThumb), `Drop` (X / LThumb).
