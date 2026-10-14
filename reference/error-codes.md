@@ -69,7 +69,7 @@ For pasted Verse errors. UEFN prints codes as plain numbers (`3512`; `V3512` is 
 | 3593 | "definition … cannot override an inaccessible parent definition" | Overriding an Epic-internal method (timeline `Update`) | Native catalog elements |
 | 3593 | "definition accessible universally, but depends on X, only accessible from subpaths of…" | Public definition exposes a type from an undeclared folder module | Declare it `<public>` in `modules.verse` |
 | 3594 | "Access level internal is not allowed in structs." | Non-public struct field; `<private>` at module scope | Drop it; `<internal>` at module scope |
-| 3596 | "Attribute final should be used on the class macro name…" / "…cannot be used with names." | Class specifier on the name: `[4300+]` `foo<final> := class` (`[42.30]` silent no-op); the others always | `foo := class<final>` |
+| 3596 | "Attribute final should be used on the class macro name…" / "…cannot be used with names." | Class specifier on the name: `[4240+]` `foo<final> := class` (`[42.30]` silent no-op); the others always | `foo := class<final>` |
 | 3650 | "Overridden definition … cannot specify an accessibility level…" | `F<override><public>()` | `F<override>()` |
 | 3568 | — (may point at the digest) | Overriding a `<final>` member (`OnBeginUse`) | Sibling component |
 
@@ -81,7 +81,7 @@ For pasted Verse errors. UEFN prints codes as plain numbers (`3512`; `V3512` is 
 | 3502 | "Failure in the right operand of 'set ... = ...' is not yet implemented." | `set X = Arr[0]` | `if (V := Arr[0]) { set X = V }` |
 | 3502 | "Can't access a function from a preceding type." / "…a type alias from a preceding expression." | Parametric type or alias used in a type position before it's analyzed (source order; files case-insensitive, `_`/digits first; folder before subfolders) | Define it earlier (`_types.verse`) |
 | 3502 | `[42.30]` "Accessing instance member `A` from this scope is not yet implemented." | Field default reads an instance field | Pass at construction |
-| 3502 | `[4300+]` "Only \<final\> fields may be referenced from the default value…" (or "…must be declared before…", "…super type field…", "`Self`…") | Default reads a non-final, later or super field, `Self`, a method | Preceding `<final>` field with a default, not `@editable` |
+| 3502 | `[4310+]` "Only \<final\> fields may be referenced from the default value…" (or "…must be declared before…", "…super type field…", "`Self`…") | Default reads a non-final, later or super field, `Self`, a method | Preceding `<final>` field with a default, not `@editable` |
 | 3582 | "Divergent calls (calls that might not complete) cannot be used to define data-members." / "Expressions with potential side effects…" | Field default calls any user function, `Min`, `ToString`, interpolation; or `set` | Literals, constructors, `+ - *`, float `/`; else factory `MakeX()<transacts>` |
 
 ## Parse: fails the whole file, fix first

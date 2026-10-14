@@ -163,7 +163,7 @@ Types `snake_case` (`player_manager`, `door_component`). Functions/vars/params/f
 
 **Creator code runs on the BPVM** (through 44.00). `[BetaVerse]` = shippable, what you write. `[VVM]` = VerseVM-only — nested functions/closures, live variables (`await`/`upon`/`when`) and `union` are rejected for creators. `[BPVM]` = BPVM-specific behavior (e.g. integer overflow is a runtime error). `[MaxVerse]` = theoretical, not shippable. When the VMs differ, prefer the cross-VM-safe form.
 
-Version tags: `[4200+]`/`[4300+]`/`[4400+]` = available from that Fortnite version; `[42.30]` = behavior specific to that build. Check the user's project digest for their build.
+Version tags: `[NNNN+]` = from that Fortnite version on (`[4240+]` = 42.40, `[4310+]` = 43.10); `[42.30]` = behavior specific to that build. Check the user's project digest for their build.
 
 ## External resources
 

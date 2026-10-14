@@ -48,6 +48,6 @@ The skill triggers on its own when you work on Verse code. Invoke it explicitly 
 
 ## Notes
 
-- Written for public UEFN 42.x, with `[4300+]`/`[4400+]` tags for newer builds. Functions default to `<transacts><no_rollback>` (heap access, no rollback), so every `<decides>` function needs an explicit `<computes>`, `<reads>` or `<transacts>`.
+- Written for public UEFN 42.30, with version tags (`[4240+]`, `[4310+]`, …) where newer builds differ. Functions default to `<transacts><no_rollback>` (heap access, no rollback), so every `<decides>` function needs an explicit `<computes>`, `<reads>` or `<transacts>`.
 - Some helpers in `patterns.md` (`RecursiveSync`, `GetFirstDescendantComponent`, ...) are utils-file extension methods, not engine APIs. Their definitions are included so any project can adopt them.
 - The generated `*.digest.verse` files for your build are the source of truth for exact API signatures.
