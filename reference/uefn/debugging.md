@@ -1,13 +1,13 @@
 # Debugging, Networking & the Blueprint → Verse Map
 
-Seeing what creator Verse does, what reaches clients, and how Blueprint/GAS habits map to Scene Graph. Failure/error semantics: `../language/effects-failure-concurrency.md`. `log`/`debug_draw` signatures: `../apis/engine.md`. Editor MCP: `editor-mcp.md`.
+Seeing what creator Verse does, what reaches clients, and how Blueprint/GAS habits map to Scene Graph. Failure/error semantics: `../language/failure.md`. `log`/`debug_draw` signatures: `../apis/engine.md`. Editor MCP: `editor-mcp.md`.
 
 ## Print vs log
 
-| | `Print` (`/Verse.org/Simulation`) | `log` (`/UnrealEngine.com/Temporary/Diagnostics`) |
+| | `Print` (`/Verse.org/Verse`, no `using` needed) | `log` (`/UnrealEngine.com/Temporary/Diagnostics`) |
 |---|---|---|
 | Call | `Print(Msg, ?Duration, ?Color)`; `string`, `message` or `diagnostic` | `Logger:log = log{Channel := my_log}`; `Logger.Print(Msg, ?Level)`, `Logger.PrintCallStack(?Level)` |
-| Effects `[42.30]` | `<transacts>`: OK in `<transacts>` code and `if` conditions, not in `<computes>`/`<reads>` | `<computes>`: callable anywhere |
+| Effects | `<transacts>` (and `<predicts>` for `string`/`message`, not `diagnostic`): OK in `<transacts>` code and `if` conditions, not in `<computes>`/`<reads>` | `<computes>` (and `<predicts>` for `Print(string)`, not `diagnostic`/`PrintCallStack`): callable anywhere |
 | Output | **on screen and in the log** | **log only**, prefixed with the channel class name |
 | Levels | — | `Debug`, `Verbose`, `Normal` (default), `Warning`, `Error` |
 
@@ -16,7 +16,8 @@ Seeing what creator Verse does, what reaches clients, and how Blueprint/GAS habi
 
 ## Where output goes
 
-- **Launch Session:** the **editor** Output Log, category `LogVerse` (file `%LOCALAPPDATA%\UnrealEditorFortnite\Saved\Logs\UnrealEditorFortnite.log`) — not the Fortnite client log (measured on a 42.30 Launch Session). `Print` also shows on screen and in the in-game Log tab.
+- **Launch Session:** the **editor** Output Log (file `%LOCALAPPDATA%\UnrealEditorFortnite\Saved\Logs\UnrealEditorFortnite.log`). A `Print` line is in category `LogVerseFramework` and reads `LogVerseFramework: : <message>` (measured on a 44.10 Launch Session; `log` output was not checked there). `Print` also shows on screen and in the in-game Log tab.
+- **Fortnite client log** (`%LOCALAPPDATA%\FortniteGame\Saved\Logs\FortniteGame.log`): has no server-side Verse prints. It does have the prints of `<predicts>` code that ran on that client, as `LogVerse: <predicts> <message>` (measured on a 44.10 Launch Session). Which code runs on a client: `../apis/client-prediction.md`.
 - **Window → Message Log → "Verse Diagnostics"**: Verse diagnostics with clickable source links.
 - **Published islands:** runtime-error call stacks are in the Content Service Portal, project → Verse tab, kept 30 days.
 - **A rolled-back `Print` still appears**, tagged "(Rolling Back)".
@@ -30,9 +31,9 @@ Seeing what creator Verse does, what reaches clients, and how Blueprint/GAS habi
 |---|---|
 | `Err("msg")` | A `Print` in the same transaction just before it is logged "(Rolling Back)" — put the diagnostic in the `Err` message |
 | Integer overflow | `[BPVM]` (all creator code): "A math intrinsic failed." Clamp before multiplying |
-| Recursion depth 120 | Counts the awaiting caller chain across suspensions (`../gotchas.md` → loops) |
+| Recursion depth 120 | Counts the awaiting caller chain across suspensions (`../gotchas.md` → Control flow) |
 | 100M loop iterations per world tick; 9.0 s wall clock per task resume | Slice heavy work with `Sleep(0.0)` between slabs |
-| NaN-producing arithmetic; a departed player as a module-scope `weak_map` key | `../gotchas.md`, `../language/verse-org.md` |
+| A departed player used as a module-scope `weak_map` key | Check `P.IsActive[]` after any suspension (`../language/persistence-evolution.md`) |
 
 - Limits are server config (hotfixable). `Sleep(0.0)` resets the iteration and time counters; `Sleep(-1.0)` returns without suspending and resets nothing.
 - **Observed once (42.30 Launch Session):** after a deliberate `Err` the editor stopped answering MCP calls and later closed (`editor-mcp.md`). Test runtime errors with someone at the editor.
@@ -82,11 +83,11 @@ zone_debug_component<public> := class<final_super>(component):
 
 ## Networking expectations
 
-- **Creator Verse runs only on the server** (hooks, `OnSimulate`, class-body init) — and during the UEFN edit session, so gate gameplay on round start (`../apis/scene-graph.md` → Runtime facts).
-- **Your fields never replicate.** Clients see native state that does: entity transforms, `mesh_component.Visible`, sound/particle `Play`/`Stop`, keyframed-movement commands, health, inventories, `player_ui` widgets. Replicate the *intent*: one `Play()`, one `SetKeyframes`+`Play()`, one visibility flip.
-- **Movement:** `keyframed_movement_component` sends one command that clients animate locally; `SetGlobalTransform` every tick reaches clients at network rate and looks steppy.
-- **Tick rate ≈ 30 Hz** (29.9 Hz measured on a 42.30 Launch Session; server config can pick 20/30/60) — `Sleep(0.0)` ≈ 33 ms.
-- **Latency you can't remove:** input handlers fire on the server when the input arrives (`[42.30]` has no creator-visible `<predicts>` API). A template ability's `CanUse` is re-evaluated on the server every 0.15 s + 0–0.1 s and replicated, so a Verse cooldown reaches the client 150–250 ms + a round trip late. UI changes take a server→client hop — don't animate UI per frame from Verse.
+- **Creator Verse runs on the server** (hooks, `OnSimulate`, class-body init) — and during the UEFN edit session, so gate gameplay on round start (`../apis/scene-graph.md` → Runtime facts). The exception is `<predicts>` code: a `<predicts>` handler subscribed to an input event or a component tick also runs on clients (`../apis/client-prediction.md`).
+- **Your fields don't replicate**, except fields marked `<predicts>`, which sync to clients in range for predicted code to use (Epic docs; `../apis/client-prediction.md`). Clients see native state that does: entity transforms, `mesh_component.Visible`, sound/particle `Play`/`Stop`, keyframed-movement commands, health, inventories, `player_ui` widgets. Replicate the *intent*: one `Play()`, one `SetKeyframes`+`Play()`, one visibility flip.
+- **Movement:** `keyframed_movement_component` sends one command that clients animate locally; a server-side `SetGlobalTransform` every tick reaches clients at network rate and looks steppy. Called from a `<predicts>` tick handler it also runs on the client every frame, and the engine smooths the result (`../apis/client-prediction.md`).
+- **Tick rate ≈ 30 Hz** (29.9 Hz measured with a `Sleep(0.0)` loop on a 42.30 Launch Session, and held-input events arrived 33 ms apart on 44.10; server config can pick 20/30/60) — `Sleep(0.0)` ≈ 33 ms.
+- **Latency you can't remove:** input handlers fire on the server when the input arrives. A `<predicts>` handler acts on the player's own client ahead of that: movement, sound and particles (`../apis/client-prediction.md`). A template ability's `CanUse` is re-evaluated on the server every 0.15 s + 0–0.1 s and replicated, so a Verse cooldown reaches the client 150–250 ms + a round trip late. UI changes take a server→client hop — don't animate UI per frame from Verse.
 - Don't depend on the order one event's subscribers run in. Measure time on the server (`GetSimulationElapsedTime()`).
 
 ## Blueprint / GAS → Verse
@@ -108,7 +109,7 @@ zone_debug_component<public> := class<final_super>(component):
 | Cast To / Get Component by Class | `if (C := my_type[X])`; `Entity.GetComponent[t]`, `FindDescendantComponents(t)` | No `<castable>` needed. Descendant queries include self, ancestor queries don't |
 | Spawn Actor | Prefab + `AddEntities`; VFX via a `particle_system_component` subclass | Runtime-spawned entities are removed at round end |
 | DataAsset / DataTable / Curve | `class<concrete>` with `@editable` fields; `@editable` arrays of them; `editable_curve.Evaluate` | |
-| Gameplay Ability / CanActivate | `fort_template_ability`; override `CanUse` (`../apis/abilities.md`) | Custom timeline elements compile but never run |
+| Gameplay Ability / CanActivate | `fort_template_ability`; override `CanUse` (`../apis/abilities.md`) | Custom Verse logic on the ability timeline: subclass `fort_ability_point` (`AbilityPoint`) or `fort_ability_span` (`AbilitySpanStarted`/`AbilitySpanStopped`); raw `timeline_element` subclasses aren't a supported hook |
 | Gameplay Effect | `damageable.Damage(damage_args{...})`, `healable.Heal` | `SetHealth` clamps to ≥ 1 — eliminate through `Damage` |
 | Gameplay Tags | `my_tag := class(tag){}`; `FindDescendantEntitiesWithTag(my_tag)` | Pass the tag **type** |
 | Gameplay Cue | `sound_component`/`particle_system_component` `Play()`; Niagara user params via reflected vars (`asset-reflection.md`) | |

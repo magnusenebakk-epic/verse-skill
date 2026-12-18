@@ -1,6 +1,6 @@
 # Island Settings, testing and publishing
 
-Official UEFN rules that shape a Verse game but aren't device configuration, from the public docs plus public 42.30 Launch Sessions (marked "measured"). Architecture: `building-games.md`. Output and errors: `debugging.md`. Editor automation: `editor-mcp.md`.
+Official UEFN rules that shape a Verse game but aren't device configuration, from the public docs plus public Launch Sessions (marked "measured": 42.30 unless it says 44.10). Architecture: `building-games.md`. Output and errors: `debugging.md`. Editor automation: `editor-mcp.md`.
 
 ## Island Settings that change how Verse behaves
 
@@ -16,6 +16,16 @@ Details-panel names on the Island Settings device. State the values in every gam
 | Debug | Verse Debug Draw; Fast Iteration Mode; Test Players Added at Game Start | Development only; never affects a published island |
 
 **Override order:** Island Settings < Team Settings & Inventory < Class Designer. A Team Settings & Inventory device overrides Island Settings for its team, and a Class Designer overrides both for its class. An uncustomized level inherits from the one below, so a fresh Team Settings device changes nothing.
+
+## Project Settings that Verse depends on
+
+Set in the editor's Project Settings, not on the Island Settings device. When a game relies on one, say so in its setup.
+
+- **Beta Access → Custom Items and Inventory:** with it off, `inventory_component` queries under a `player` or its character find nothing; with it on, the player's inventories are there (measured on a 44.10 Launch Session; `../apis/itemization.md` → `/Fortnite.com/Itemization`). On 44.10 it is listed under Beta Access, not Experimental Access.
+- **Experimental Access → Scene Graph Animation:** with it on, animation sequences reflect as `skeletal_animation` classes, and `PlaySkeletalAnimation` plays them on a Scene Graph skeletal mesh (measured on a 44.10 Launch Session; `../apis/scene-graph.md`). That API is `@experimental`, so it blocks release (Publishing, below).
+- **Experimental Access → Use Skeletal Meshes as Mesh Components:** makes skeletal meshes reflect as `mesh_component` classes (`asset-reflection.md`).
+- **Experimental Access → Enable Project Python Scripts:** editor Python for the project (`editor-mcp.md`).
+- **Brand Selection → the Character Template picker:** where a `fort_player_character` prefab is chosen as the level's Character Template (`../apis/characters-combat.md`). The choice is saved per level, with that level's Island Settings (seen in the 44.10 editor).
 
 ## Launch Session vs private version
 
@@ -35,7 +45,7 @@ Details-panel names on the Island Settings device. State the values in every gam
 
 ## Limits
 
-- **Memory:** 100,000 units for any area; over it blocks publishing. Project → Launch Memory Calculation uploads a private version that must pass before you can submit (Push Changes first). Devices cost in every cell, but extra copies of one device are cheap. The 42.20 notes announce a 300 MB display for the same budget.
+- **Memory:** 100,000 units for any area; over it blocks publishing. Project → Launch Memory Calculation uploads a private version that must pass before you can submit (Push Changes first). Devices cost in every cell, but extra copies of one device are cheap. The 42.20 notes announced a 300 MB display for the same budget.
 - **AI per island:** 30 guards, 30 wildlife, 90 AI enemies in total (creatures, guards and wildlife).
 - **Props:** `SpawnProp` allows 100 per Verse device and 200 per island (`../apis/devices.md`).
 - **Verse runtime and persistence limits:** `debugging.md`, `toolchain.md`.
@@ -51,5 +61,5 @@ A runtime error (`Err`, integer overflow, a Verse limit, a departed player as a 
 - **Ratings:** maximums include IARC 16+, ESRB Teen and PEGI 16. Exceeding a region's maximum blocks that region; exceeding all of them blocks publishing. Retake the questionnaire when content changes.
 - **Experimental blocks release:** any `@experimental` API (warning 2304, `../error-codes.md`) and any experimental device (Project Settings → Experimental Access). Beta devices (e.g. NPC Spawner) can publish but may break in updates.
 - **`@editable concrete_subtype` (42.10+):** a field whose `concrete_subtype` holds non-`<concrete>` types fails validation when you republish.
-- **Persistence evolution:** once the island is public, persistable data can only gain class fields with defaults; the backward-compatibility check runs at publish. A player whose saved data fails to load can't join the island (`../language/language.md` → Persistence).
-- **Public Verse definitions are a permanent contract** (`toolchain.md`, `../gotchas.md` → Modules & evolution).
+- **Persistence evolution:** once the island is public, persistable data can only gain class fields with defaults; the backward-compatibility check runs at publish. A player whose saved data fails to load can't join the island (`../language/persistence-evolution.md`).
+- **On 44.10 only saved data is checked against the published version.** The wider rules for changing published public definitions: `../language/persistence-evolution.md` → Published public definitions.

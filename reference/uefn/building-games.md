@@ -11,17 +11,17 @@ How to structure a whole game or mode. Read `../apis/scene-graph.md` (lifecycle,
   - it owns only that rule and its state (e.g. this round's `[team]int` scores);
   - it hears about the world through scene events sent up to it (it sits on an ancestor) or listenables, never by reading other components' fields;
   - it acts through its own outputs: a scene event down, or a device call such as `EndRound`.
-- **Gameplay doesn't go in Verse-authored `creative_device` classes.**
+- This guide recommends components for a new game. A Verse-authored `creative_device` can also host gameplay; keep that structure when requested or when extending an existing device (`../apis/devices.md`).
 
 ## Epic devices: today's access route to some gameplay APIs
 
 Some gameplay APIs exist only on Epic-provided devices. Reach them **from components** through `@editable` fields typed with the concrete device class. This moves to pure Scene Graph over time, so keep each device call in one small method. Catalog: `../apis/devices.md`.
 
-| Need | 42.30 API |
+| Need | API |
 |---|---|
 | Per-spawn and late-join setup | `team_settings_and_inventory_device.TeamMemberSpawnedEvent:listenable(agent)` (its *Team* option picks whose spawns; one device per team); `player_spawner_device.SpawnedEvent:listenable(agent)` (per pad) |
 | End a round | `round_settings_device.EndRound(Agent)` (Agent's team wins), after `DisableEndRoundConditions()` if only Verse ends rounds; `team_settings_and_inventory_device.EndRound()` (its team wins) |
-| End the game | `end_game_device.Activate(Agent)`: no agent-less overload; the device's *What to End* option picks round or game |
+| End the game | `end_game_device.Activate(Agent)` (there is no zero-argument form; with the *Activating Team* option on, `Agent`'s team decides whether it ends); the device's *What to End* option picks round or game |
 | Spawn and respawn | `player_spawner_device.SpawnPlayer(Player)`; `team_settings_and_inventory_device.RespawnAtPlayerSpawner(Player)` or `(Player, SpawnerGroup:[]player_spawner_device)`. All take `player`, not `agent` |
 
 - **Field shape:** `@editable RoundSettings:round_settings_device = round_settings_device{}`; arrays work (`[]team_settings_and_inventory_device`).
@@ -40,9 +40,9 @@ Some gameplay APIs exist only on Epic-provided devices. Reach them **from compon
 ## Rounds from a component
 
 - `Entity.GetFortRoundManager[]`: `SubscribeRoundStarted` (callback at every round start, and at once if a round is in progress), `SubscribeRoundEnded`, `RoundNumber` (`../apis/characters-combat.md`).
-- **The round reset** (measured on a 42.30 Launch Session): level components get `OnEndSimulation` and the next round gets fresh ones (fields at defaults, old tasks stopped). Runtime-spawned entities are removed; Verse device fields and `weak_map(session, …)` reset.
-- So per-round state lives in component fields. Cross-round state goes in a module-scope player-keyed `weak_map` (persistent, so it also survives sessions; 4 `[42.30]` / 6 `[4300+]` per project; `../patterns.md` §4). Reset it yourself (e.g. when `RoundNumber` is 1), never on leave: a departed player as a key is a runtime error.
-- The round manager cancels nothing: cancel your own subscriptions in `OnEndSimulation`.
+- **The round reset** (measured on a 42.30 Launch Session; fresh level components confirmed on 44.10): level components get `OnEndSimulation` and the next round gets fresh ones (fields at defaults, old tasks stopped). Runtime-spawned entities are removed; Verse device fields and `weak_map(session, …)` reset.
+- So per-round state lives in component fields. Cross-round state goes in a module-scope player-keyed `weak_map` (persistent, so it also survives sessions; 6 per project; `../patterns.md` §4). Reset it yourself (e.g. when `RoundNumber` is 1), never on leave: a departed player as a key is a runtime error.
+- Don't rely on the round manager to cancel anything. The digest comment says `SubscribeRoundStarted` callbacks are canceled at round end, but on 42.30 they were not (`../apis/characters-combat.md`). Cancel your own subscriptions in `OnEndSimulation`.
 
 ## Example: player tracker with late join (not compile-tested)
 
@@ -102,7 +102,7 @@ player_tracker_component<public> := class<final_super>(component):
         if (not EliminatedSubs[Player], FortCharacter := Player.GetFortCharacter[]):
             ElimSub := FortCharacter.EliminatedEvent().Subscribe(OnEliminated)
             if (set EliminatedSubs[Player] = ElimSub) {}
-            Print("[tracker] tracking player")
+            Print("TRACKER tracking player")
 
     OnPlayerRemoved(Player:player):void =
         if (ElimSub := EliminatedSubs[Player]) { ElimSub.Cancel() }
@@ -110,13 +110,13 @@ player_tracker_component<public> := class<final_super>(component):
         for (Key -> Value : EliminatedSubs, Key <> Player):
             if (set Kept[Key] = Value) {}
         set EliminatedSubs = Kept
-        Print("[tracker] player removed")
+        Print("TRACKER player removed")
 
     OnEliminated(Result:elimination_result):void =
         if (Victim := player[Result.EliminatedCharacter.GetAgent[]]):
             Killer:?agent = option{GetKiller[Result]}
             Entity.SendUp(player_eliminated_event{Victim := Victim, Killer := Killer})
-            Print("[tracker] elimination sent up")
+            Print("TRACKER elimination sent up")
 
     GetKiller(Result:elimination_result)<transacts><decides>:agent =
         KillerCharacter := Result.EliminatingCharacter?
@@ -125,7 +125,7 @@ player_tracker_component<public> := class<final_super>(component):
 ```
 
 - **Setup:** an entity under the game root; `TeamSettings` = one Team Settings & Inventory device per team. A scoring component on an ancestor handles `player_eliminated_event` in `OnReceive`. Gate the test `Print`s behind a debug `@editable` before shipping (`debugging.md`).
-- **Test:** Start Game → `[tracker] tracking player` once per player, nothing new on respawn; each elimination → `elimination sent up`; a client joining mid-round → `tracking player` when it spawns; a real second player leaving → `player removed`.
+- **Test:** Start Game → `TRACKER tracking player` once per player, nothing new on respawn; each elimination → `TRACKER elimination sent up`; a client joining mid-round → `TRACKER tracking player` when it spawns; a real second player leaving → `TRACKER player removed`.
 
 ## What to deliver for "build me a game/mode"
 
